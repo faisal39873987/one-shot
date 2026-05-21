@@ -157,6 +157,8 @@ class PilotSpec {
     required this.fireInterval,
     required this.bulletDamage,
     required this.dashCooldown,
+    required this.activeName,
+    required this.activeDescription,
     required this.accentColor,
     required this.secondaryColor,
   });
@@ -170,6 +172,8 @@ class PilotSpec {
   final double fireInterval;
   final double bulletDamage;
   final double dashCooldown;
+  final String activeName;
+  final String activeDescription;
   final int accentColor;
   final int secondaryColor;
 }
@@ -185,6 +189,8 @@ const pilotSpecs = <PilotId, PilotSpec>{
     fireInterval: 0.34,
     bulletDamage: 1.0,
     dashCooldown: 1.05,
+    activeName: 'Vector Surge',
+    activeDescription: 'Blink through pressure and shock nearby targets.',
     accentColor: 0xFF12E6B8,
     secondaryColor: 0xFF2D7DFF,
   ),
@@ -198,6 +204,8 @@ const pilotSpecs = <PilotId, PilotSpec>{
     fireInterval: 0.58,
     bulletDamage: 2.0,
     dashCooldown: 1.35,
+    activeName: 'Deadeye Line',
+    activeDescription: 'Fire a piercing rail shot through the lane.',
     accentColor: 0xFFFFD166,
     secondaryColor: 0xFFFF4D6D,
   ),
@@ -211,6 +219,8 @@ const pilotSpecs = <PilotId, PilotSpec>{
     fireInterval: 0.42,
     bulletDamage: 1.25,
     dashCooldown: 1.22,
+    activeName: 'Blood Circuit',
+    activeDescription: 'Overdrive fire rate and stabilize at critical health.',
     accentColor: 0xFFFF4D4D,
     secondaryColor: 0xFFFF9F1C,
   ),
@@ -224,6 +234,8 @@ const pilotSpecs = <PilotId, PilotSpec>{
     fireInterval: 0.39,
     bulletDamage: 1.15,
     dashCooldown: 0.95,
+    activeName: 'Phase Veil',
+    activeDescription: 'Phase out and erase nearby incoming pressure.',
     accentColor: 0xFFB879FF,
     secondaryColor: 0xFF66E3FF,
   ),
@@ -503,6 +515,8 @@ class RunSnapshot {
     required this.wave,
     required this.heat,
     required this.dashReady,
+    required this.abilityReady,
+    required this.abilityCharge,
     required this.threat,
     required this.profile,
     required this.styleScores,
@@ -531,6 +545,8 @@ class RunSnapshot {
       wave: 1,
       heat: 0,
       dashReady: true,
+      abilityReady: true,
+      abilityCharge: 1,
       threat: 0,
       profile: profile,
       styleScores: StyleScores.empty(),
@@ -556,6 +572,8 @@ class RunSnapshot {
   final int wave;
   final double heat;
   final bool dashReady;
+  final bool abilityReady;
+  final double abilityCharge;
   final double threat;
   final GameProfile profile;
   final StyleScores styleScores;
@@ -581,6 +599,8 @@ class RunSnapshot {
     int? wave,
     double? heat,
     bool? dashReady,
+    bool? abilityReady,
+    double? abilityCharge,
     double? threat,
     GameProfile? profile,
     StyleScores? styleScores,
@@ -606,6 +626,8 @@ class RunSnapshot {
       wave: wave ?? this.wave,
       heat: heat ?? this.heat,
       dashReady: dashReady ?? this.dashReady,
+      abilityReady: abilityReady ?? this.abilityReady,
+      abilityCharge: abilityCharge ?? this.abilityCharge,
       threat: threat ?? this.threat,
       profile: profile ?? this.profile,
       styleScores: styleScores ?? this.styleScores,

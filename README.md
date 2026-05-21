@@ -13,10 +13,10 @@ A Flutter + Flame arcade prototype built around short, high-pressure runs.
 
 ## Pilots
 
-- Pulse: fast reflex play.
-- Lock: slower, heavier precision shots.
-- Rage: stronger under low-health pressure.
-- Ghost: dash-heavy evasive play.
+- Pulse: fast reflex play with Vector Surge.
+- Lock: slower, heavier precision shots with Deadeye Line.
+- Rage: stronger under low-health pressure with Blood Circuit.
+- Ghost: dash-heavy evasive play with Phase Veil.
 
 ## Tech
 
@@ -35,12 +35,12 @@ A Flutter + Flame arcade prototype built around short, high-pressure runs.
 - Three mid-run reward drafts before the boss.
 - Haptic and system feedback for shots, dashes, hits, boss arrival, rewards, victory, and failure.
 - Balanced early waves, hazard pacing, reward strength, and Mirror health for a cleaner first playable difficulty curve.
+- Signature active skill per pilot, available from touch controls or the `E` key.
 - End-run stats for kills, accuracy, chain, time, and chosen run build.
 
 ## Next Build Targets
 
 - Add a second arena with different movement pressure.
-- Give each pilot one signature active skill.
 - Add stronger boss attack phases after 50% health.
 - Add audio loops and impact sounds once the feel is locked.
 

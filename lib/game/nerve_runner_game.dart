@@ -44,6 +44,8 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
   double _threat = 0;
   double _shootCooldown = 0;
   double _dashCooldown = 0;
+  double _abilityCooldown = 0;
+  double _abilityMaxCooldown = 1;
   double _spawnTimer = 0;
   double _hazardTimer = 5;
   double _snapshotTimer = 0;
@@ -59,6 +61,7 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
   double _runAimAssistBonus = 0;
   double _runInvulnerableBonus = 0;
   double _runHazardArmMultiplier = 1.0;
+  double _rageOverdriveTimer = 0;
   bool _fireHeld = false;
   bool _mirrorSpawned = false;
   int _runMaxHealthBonus = 0;
@@ -96,6 +99,8 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     _pilot = pilotSpecs[pilotId]!;
     _profile = _profile.copyWith(selectedPilot: pilotId);
     _health = _pilot.maxHealth;
+    _abilityCooldown = 0;
+    _abilityMaxCooldown = _abilityCooldownDuration;
     _progressStore.save(_profile);
     _publishSnapshot(force: true);
   }
@@ -112,6 +117,8 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     _threat = 0;
     _shootCooldown = 0;
     _dashCooldown = 0;
+    _abilityCooldown = 0;
+    _abilityMaxCooldown = _abilityCooldownDuration;
     _spawnTimer = 0.25;
     _hazardTimer = 5.5;
     _screenShake = 0;
@@ -267,6 +274,34 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     _dashFeedback();
   }
 
+  void activateAbility() {
+    final player = _player;
+    if (!isRunning || player == null || _abilityCooldown > 0) {
+      return;
+    }
+
+    _abilityMaxCooldown = _abilityCooldownDuration;
+    _abilityCooldown = _abilityMaxCooldown;
+
+    switch (_pilot.id) {
+      case PilotId.pulse:
+        _activatePulse(player);
+        break;
+      case PilotId.lock:
+        _activateLock(player);
+        break;
+      case PilotId.rage:
+        _activateRage(player);
+        break;
+      case PilotId.ghost:
+        _activateGhost(player);
+        break;
+    }
+
+    _activeFeedback();
+    _publishSnapshot(force: true);
+  }
+
   @override
   KeyEventResult onKeyEvent(
     KeyEvent event,
@@ -283,6 +318,11 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
       if (event.logicalKey == LogicalKeyboardKey.shiftLeft ||
           event.logicalKey == LogicalKeyboardKey.shiftRight) {
         dash();
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.keyE ||
+          event.logicalKey == LogicalKeyboardKey.enter) {
+        activateAbility();
         return KeyEventResult.handled;
       }
       if (event.logicalKey == LogicalKeyboardKey.escape) {
@@ -306,6 +346,7 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     _screenShake = math.max(0, _screenShake - dt);
     _shotFeedbackCooldown = math.max(0, _shotFeedbackCooldown - dt);
     _impactFeedbackCooldown = math.max(0, _impactFeedbackCooldown - dt);
+    _rageOverdriveTimer = math.max(0, _rageOverdriveTimer - dt);
     if (_phase != RunPhase.running) {
       _publishSnapshot();
       return;
@@ -323,6 +364,7 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     _wave = 1 + (_elapsed ~/ 18);
     _shootCooldown = math.max(0, _shootCooldown - dt);
     _dashCooldown = math.max(0, _dashCooldown - dt);
+    _abilityCooldown = math.max(0, _abilityCooldown - dt);
     _chainTimer = math.max(0, _chainTimer - dt);
     if (_chainTimer == 0) {
       _chain = 0;
@@ -365,10 +407,12 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
   double get _moveSpeed {
     final reflex = _profile.traitLevel(TraitId.reflex);
     final rageBonus = _pilot.id == PilotId.rage && _health <= 2 ? 1.12 : 1.0;
+    final activeBonus = _rageOverdriveTimer > 0 ? 1.08 : 1.0;
     return _pilot.moveSpeed *
         (1 + reflex * 0.025) *
         rageBonus *
-        _runMoveMultiplier;
+        _runMoveMultiplier *
+        activeBonus;
   }
 
   double get _fireInterval {
@@ -376,18 +420,42 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     final lowHealthBoost = _pilot.id == PilotId.rage && _health <= 2
         ? 0.84
         : 1.0;
+    final activeBoost = _rageOverdriveTimer > 0 ? 0.72 : 1.0;
     return math.max(0.16, _pilot.fireInterval * (1 - precision * 0.022)) *
         lowHealthBoost *
-        _runFireIntervalMultiplier;
+        _runFireIntervalMultiplier *
+        activeBoost;
   }
 
   double get _bulletDamage {
     final precision = _profile.traitLevel(TraitId.precision);
     final rageBonus = _pilot.id == PilotId.rage && _health <= 2 ? 0.55 : 0.0;
+    final activeBonus = _rageOverdriveTimer > 0 ? 0.42 : 0.0;
     return _pilot.bulletDamage +
         precision * 0.055 +
         rageBonus +
-        _runDamageBonus;
+        _runDamageBonus +
+        activeBonus;
+  }
+
+  double get _abilityCooldownDuration {
+    final nerve = _profile.traitLevel(TraitId.nerve);
+    final base = switch (_pilot.id) {
+      PilotId.pulse => 7.0,
+      PilotId.lock => 8.8,
+      PilotId.rage => 9.0,
+      PilotId.ghost => 8.0,
+    };
+    return math.max(5.8, base * (1 - nerve * 0.018));
+  }
+
+  double get _abilityCharge {
+    if (_abilityCooldown <= 0) {
+      return 1.0;
+    }
+    return (1 - _abilityCooldown / _abilityMaxCooldown)
+        .clamp(0.0, 1.0)
+        .toDouble();
   }
 
   void _resetRunBonuses() {
@@ -399,7 +467,110 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     _runAimAssistBonus = 0;
     _runInvulnerableBonus = 0;
     _runHazardArmMultiplier = 1.0;
+    _rageOverdriveTimer = 0;
     _runMaxHealthBonus = 0;
+  }
+
+  void _activatePulse(PlayerComponent player) {
+    var direction = _moveInput.length2 > 0.05
+        ? _moveInput.clone()
+        : _aimInput.clone();
+    if (direction.length2 == 0) {
+      direction = Vector2(1, 0);
+    }
+    direction.normalize();
+
+    final start = player.position.clone();
+    player.position += direction * 118;
+    _clampPlayerToArena();
+    player.invulnerableTimer = math.max(player.invulnerableTimer, 0.34);
+    _damageEnemiesInRadius(player.position, 1.15, 112);
+    _burst(start, Color(_pilot.secondaryColor), 16, 250);
+    _burst(player.position, Color(_pilot.accentColor), 26, 320);
+    _screenShake = math.max(_screenShake, 0.24);
+  }
+
+  void _activateLock(PlayerComponent player) {
+    final origin = player.position.clone();
+    final direction = _resolvedAimDirection(origin);
+    final end = origin + direction * 760;
+    final color = Color(_pilot.accentColor);
+
+    add(BeamComponent(start: origin, end: end, color: color));
+
+    var hits = 0;
+    for (final enemy in List<EnemyComponent>.from(_enemies)) {
+      if (!_enemies.contains(enemy)) {
+        continue;
+      }
+      final distance = _distanceToSegment(enemy.position, origin, end);
+      if (distance <= enemy.radius + 22) {
+        hits += 1;
+        _damageEnemy(enemy, _bulletDamage * 2.35, player.position);
+      }
+    }
+
+    _burst(hits == 0 ? end : origin + direction * 120, color, 18, 340);
+    _screenShake = math.max(_screenShake, 0.34);
+  }
+
+  void _activateRage(PlayerComponent player) {
+    _rageOverdriveTimer = math.max(_rageOverdriveTimer, 4.6);
+    if (_health <= 2 && _health < _maxHealth) {
+      _health += 1;
+    }
+    player.invulnerableTimer = math.max(player.invulnerableTimer, 0.26);
+    _burst(player.position, Color(_pilot.accentColor), 30, 300);
+    _screenShake = math.max(_screenShake, 0.3);
+  }
+
+  void _activateGhost(PlayerComponent player) {
+    player.invulnerableTimer = math.max(player.invulnerableTimer, 1.65);
+    _clearIncomingPressure(player.position, 250);
+    _burst(player.position, Color(_pilot.secondaryColor), 34, 330);
+    _screenShake = math.max(_screenShake, 0.18);
+  }
+
+  void _damageEnemiesInRadius(Vector2 origin, double damage, double radius) {
+    for (final enemy in List<EnemyComponent>.from(_enemies)) {
+      if (!_enemies.contains(enemy)) {
+        continue;
+      }
+      if (enemy.position.distanceTo(origin) <= radius + enemy.radius) {
+        _damageEnemy(enemy, damage, origin);
+      }
+    }
+  }
+
+  void _clearIncomingPressure(Vector2 origin, double radius) {
+    for (final bullet in List<ShotComponent>.from(_bullets)) {
+      if (bullet.fromPlayer) {
+        continue;
+      }
+      if (bullet.position.distanceTo(origin) <= radius) {
+        _burst(bullet.position, bullet.color, 5, 140);
+        _removeBullet(bullet);
+      }
+    }
+
+    for (final hazard in List<HazardComponent>.from(_hazards)) {
+      if (hazard.position.distanceTo(origin) <= radius + hazard.radius * 0.35) {
+        _hazards.remove(hazard);
+        hazard.removeFromParent();
+      }
+    }
+  }
+
+  double _distanceToSegment(Vector2 point, Vector2 start, Vector2 end) {
+    final segment = end - start;
+    if (segment.length2 == 0) {
+      return point.distanceTo(start);
+    }
+    final t = ((point - start).dot(segment) / segment.length2)
+        .clamp(0.0, 1.0)
+        .toDouble();
+    final projection = start + segment * t;
+    return point.distanceTo(projection);
   }
 
   void _maybeOfferReward() {
@@ -1007,6 +1178,9 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     _fireHeld = false;
     _hitStopTimer = 0;
     _screenShake = 0;
+    _abilityCooldown = 0;
+    _abilityMaxCooldown = _abilityCooldownDuration;
+    _rageOverdriveTimer = 0;
     _shotFeedbackCooldown = 0;
     _impactFeedbackCooldown = 0;
     _keysPressed = <LogicalKeyboardKey>{};
@@ -1051,6 +1225,11 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
 
   void _selectionFeedback() {
     HapticFeedback.selectionClick();
+    SystemSound.play(SystemSoundType.click);
+  }
+
+  void _activeFeedback() {
+    HapticFeedback.mediumImpact();
     SystemSound.play(SystemSoundType.click);
   }
 
@@ -1126,6 +1305,8 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
       wave: _wave,
       heat: heat,
       dashReady: _dashCooldown <= 0,
+      abilityReady: _abilityCooldown <= 0,
+      abilityCharge: _abilityCharge,
       threat: _threat,
       profile: _profile,
       styleScores: _analyzer.score(_metrics),
@@ -1442,6 +1623,41 @@ class HazardComponent extends PositionComponent {
 
     canvas.drawCircle(center, radius * progress, fill);
     canvas.drawCircle(center, radius * progress, stroke);
+  }
+}
+
+class BeamComponent extends PositionComponent {
+  BeamComponent({required this.start, required this.end, required this.color})
+    : super(position: Vector2.zero(), size: Vector2.zero());
+
+  final Vector2 start;
+  final Vector2 end;
+  final Color color;
+  double life = 0.16;
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    life -= dt;
+    if (life <= 0) {
+      removeFromParent();
+    }
+  }
+
+  @override
+  void render(Canvas canvas) {
+    final alpha = (life / 0.16).clamp(0.0, 1.0).toDouble();
+    final glow = Paint()
+      ..color = color.withValues(alpha: 0.26 * alpha)
+      ..strokeWidth = 18
+      ..strokeCap = StrokeCap.round
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+    final core = Paint()
+      ..color = const Color(0xFFFFFFFF).withValues(alpha: 0.9 * alpha)
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(start.x, start.y), Offset(end.x, end.y), glow);
+    canvas.drawLine(Offset(start.x, start.y), Offset(end.x, end.y), core);
   }
 }
 

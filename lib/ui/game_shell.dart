@@ -122,6 +122,12 @@ class _Hud extends StatelessWidget {
                   color: const Color(0xFFFF9F1C),
                 ),
                 const SizedBox(width: 8),
+                _MiniMeter(
+                  icon: Icons.auto_awesome,
+                  value: snapshot.abilityCharge,
+                  color: Color(snapshot.pilot.secondaryColor),
+                ),
+                const SizedBox(width: 8),
                 _DashPill(ready: snapshot.dashReady, accent: accent),
               ],
             ),
@@ -491,13 +497,27 @@ class _TouchControlsState extends State<_TouchControls> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                _RoundControlButton(
-                  icon: Icons.bolt,
-                  color: widget.snapshot.dashReady
-                      ? secondary
-                      : Colors.white.withValues(alpha: 0.28),
-                  onTap: widget.game.dash,
-                  size: 58,
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    _RoundControlButton(
+                      icon: Icons.auto_awesome,
+                      color: widget.snapshot.abilityReady
+                          ? accent
+                          : Colors.white.withValues(alpha: 0.28),
+                      onTap: widget.game.activateAbility,
+                      size: 54,
+                    ),
+                    const SizedBox(height: 10),
+                    _RoundControlButton(
+                      icon: Icons.bolt,
+                      color: widget.snapshot.dashReady
+                          ? secondary
+                          : Colors.white.withValues(alpha: 0.28),
+                      onTap: widget.game.dash,
+                      size: 58,
+                    ),
+                  ],
                 ),
                 const SizedBox(width: 14),
                 GestureDetector(
@@ -791,12 +811,23 @@ class _PilotCard extends StatelessWidget {
               const SizedBox(height: 5),
               Text(
                 pilot.description,
-                maxLines: 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.68),
                   height: 1.2,
                   fontSize: 12,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                pilot.activeName.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: secondary,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w900,
                 ),
               ),
               const Spacer(),

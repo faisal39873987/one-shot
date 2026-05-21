@@ -50,5 +50,12 @@ void main() {
       expect(next.totalRuns, 1);
       expect(next.traitLevel(TraitId.reflex), 1);
     });
+
+    test('each pilot exposes a signature active skill', () {
+      for (final pilot in pilotSpecs.values) {
+        expect(pilot.activeName, isNotEmpty);
+        expect(pilot.activeDescription, isNotEmpty);
+      }
+    });
   });
 }
