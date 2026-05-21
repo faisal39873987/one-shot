@@ -57,5 +57,12 @@ void main() {
         expect(pilot.activeDescription, isNotEmpty);
       }
     });
+
+    test('initial snapshot starts with the active skill ready', () {
+      final snapshot = RunSnapshot.initial();
+
+      expect(snapshot.abilityReady, isTrue);
+      expect(snapshot.abilityCharge, 1);
+    });
   });
 }
