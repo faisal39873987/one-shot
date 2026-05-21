@@ -1,0 +1,54 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:one_shot/game/models.dart';
+
+void main() {
+  group('StyleAnalyzer', () {
+    test('rewards precision for high accuracy', () {
+      const analyzer = StyleAnalyzer();
+      final profile = GameProfile.fresh();
+      final upgrade = analyzer.resolveUpgrade(
+        profile: profile,
+        metrics: RunMetrics(shots: 10, hits: 10, kills: 6, timeAlive: 24),
+      );
+
+      expect(upgrade.trait, TraitId.precision);
+      expect(upgrade.newLevel, 1);
+    });
+
+    test('rewards nerve when the player survives close calls', () {
+      const analyzer = StyleAnalyzer();
+      final profile = GameProfile.fresh();
+      final upgrade = analyzer.resolveUpgrade(
+        profile: profile,
+        metrics: RunMetrics(
+          shots: 18,
+          hits: 5,
+          kills: 3,
+          dashes: 2,
+          damageTaken: 5,
+          closeCalls: 4,
+          timeAlive: 52,
+        ),
+      );
+
+      expect(upgrade.trait, TraitId.nerve);
+    });
+
+    test('increments the winning trait after a run', () {
+      final profile = GameProfile.fresh();
+      final next = profile.finishRun(
+        score: 1200,
+        upgrade: const TraitUpgrade(
+          trait: TraitId.reflex,
+          label: 'Reflex',
+          reason: 'test',
+          newLevel: 1,
+        ),
+      );
+
+      expect(next.bestScore, 1200);
+      expect(next.totalRuns, 1);
+      expect(next.traitLevel(TraitId.reflex), 1);
+    });
+  });
+}

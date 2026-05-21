@@ -1,0 +1,10 @@
+{
+  "name": "One Shot",
+  "short_name": "One Shot",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#05070C",
+  "theme_color": "#12E6B8",
+  "description": "One Shot: Nerve Runner",
+  "orientation": "portrait-primary"
+}
