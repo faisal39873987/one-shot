@@ -503,6 +503,7 @@ class RunSnapshot {
     required this.bossActive,
     required this.bossHealth,
     required this.bossMaxHealth,
+    required this.bossEnraged,
     required this.rewardChoices,
     required this.runUpgrades,
     required this.stats,
@@ -533,6 +534,7 @@ class RunSnapshot {
       bossActive: false,
       bossHealth: 0,
       bossMaxHealth: 0,
+      bossEnraged: false,
       rewardChoices: const <RunUpgradeChoice>[],
       runUpgrades: const <RunUpgradeChoice>[],
       stats: RunStats.empty(),
@@ -560,6 +562,7 @@ class RunSnapshot {
   final bool bossActive;
   final double bossHealth;
   final double bossMaxHealth;
+  final bool bossEnraged;
   final List<RunUpgradeChoice> rewardChoices;
   final List<RunUpgradeChoice> runUpgrades;
   final RunStats stats;
@@ -587,6 +590,7 @@ class RunSnapshot {
     bool? bossActive,
     double? bossHealth,
     double? bossMaxHealth,
+    bool? bossEnraged,
     List<RunUpgradeChoice>? rewardChoices,
     List<RunUpgradeChoice>? runUpgrades,
     RunStats? stats,
@@ -614,6 +618,7 @@ class RunSnapshot {
       bossActive: bossActive ?? this.bossActive,
       bossHealth: bossHealth ?? this.bossHealth,
       bossMaxHealth: bossMaxHealth ?? this.bossMaxHealth,
+      bossEnraged: bossEnraged ?? this.bossEnraged,
       rewardChoices: rewardChoices ?? this.rewardChoices,
       runUpgrades: runUpgrades ?? this.runUpgrades,
       stats: stats ?? this.stats,

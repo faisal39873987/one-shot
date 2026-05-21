@@ -340,17 +340,22 @@ class _ObjectiveStrip extends StatelessWidget {
         ? bossProgress
         : snapshot.stageProgress.clamp(0.0, 1.0).toDouble();
     final color = snapshot.bossActive ? const Color(0xFFB879FF) : accent;
+    final objectiveColor = snapshot.bossEnraged
+        ? const Color(0xFFFF4DFF)
+        : color;
 
     return Container(
       height: 48,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: _panelDecoration(color.withValues(alpha: 0.28)),
+      decoration: _panelDecoration(objectiveColor.withValues(alpha: 0.28)),
       child: Row(
         children: <Widget>[
           Icon(
-            snapshot.bossActive ? Icons.dangerous : Icons.route,
+            snapshot.bossEnraged
+                ? Icons.warning
+                : (snapshot.bossActive ? Icons.dangerous : Icons.route),
             size: 17,
-            color: color,
+            color: objectiveColor,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -363,7 +368,7 @@ class _ObjectiveStrip extends StatelessWidget {
                     Text(
                       snapshot.stage.name.toUpperCase(),
                       style: TextStyle(
-                        color: color,
+                        color: objectiveColor,
                         fontSize: 10,
                         fontWeight: FontWeight.w900,
                       ),
@@ -389,7 +394,7 @@ class _ObjectiveStrip extends StatelessWidget {
                   child: LinearProgressIndicator(
                     minHeight: 5,
                     value: progress,
-                    color: color,
+                    color: objectiveColor,
                     backgroundColor: Colors.white.withValues(alpha: 0.1),
                   ),
                 ),

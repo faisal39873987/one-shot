@@ -36,12 +36,12 @@ A Flutter + Flame arcade prototype built around short, high-pressure runs.
 - Haptic and system feedback for shots, dashes, hits, boss arrival, rewards, victory, and failure.
 - Balanced early waves, hazard pacing, reward strength, and Mirror health for a cleaner first playable difficulty curve.
 - Signature active skill per pilot, available from touch controls or the `E` key.
+- The Mirror now enters a Phase II pattern under 50% health with faster volleys, sharper movement, and a pressure hazard.
 - End-run stats for kills, accuracy, chain, time, and chosen run build.
 
 ## Next Build Targets
 
 - Add a second arena with different movement pressure.
-- Add stronger boss attack phases after 50% health.
 - Add audio loops and impact sounds once the feel is locked.
 
 ## Supabase

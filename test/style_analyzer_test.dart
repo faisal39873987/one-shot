@@ -1,5 +1,7 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one_shot/game/models.dart';
+import 'package:one_shot/game/nerve_runner_game.dart';
 
 void main() {
   group('StyleAnalyzer', () {
@@ -63,6 +65,23 @@ void main() {
 
       expect(snapshot.abilityReady, isTrue);
       expect(snapshot.abilityCharge, 1);
+      expect(snapshot.bossEnraged, isFalse);
+    });
+
+    test('mirror enemies expose phase two state', () {
+      final mirror = EnemyComponent(
+        type: EnemyType.mirror,
+        elite: true,
+        hp: 12,
+        speed: 154,
+        color: const Color(0xFFB879FF),
+      );
+
+      expect(mirror.phaseTwo, isFalse);
+
+      mirror.phaseTwo = true;
+
+      expect(mirror.phaseTwo, isTrue);
     });
   });
 }

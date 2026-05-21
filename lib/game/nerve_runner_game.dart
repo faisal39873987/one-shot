@@ -742,13 +742,22 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
           }
           break;
         case EnemyType.mirror:
+          enemy.orbitPhase += dt * (enemy.phaseTwo ? 3.1 : 1.7);
           final mirrorMove = _moveInput.length2 > 0.1 ? _moveInput : direct;
+          final strafe = tangent * math.sin(enemy.orbitPhase);
+          final pressure = enemy.phaseTwo
+              ? direct * 0.55 + strafe * 0.34 + mirrorMove * 0.58
+              : direct * 0.42 + mirrorMove * 0.72;
           enemy.position +=
-              (direct * 0.42 + mirrorMove * 0.72) * enemy.speed * dt;
+              pressure * enemy.speed * (enemy.phaseTwo ? 1.12 : 1.0) * dt;
           enemy.fireTimer -= dt;
           if (enemy.fireTimer <= 0) {
-            enemy.fireTimer = 0.78;
-            _enemyShoot(enemy, direct);
+            enemy.fireTimer = enemy.phaseTwo ? 0.54 : 0.78;
+            if (enemy.phaseTwo) {
+              _mirrorVolley(enemy, direct);
+            } else {
+              _enemyShoot(enemy, direct);
+            }
           }
           break;
       }
@@ -840,9 +849,12 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     }
 
     if (_spawnTimer <= 0) {
-      final bossPressure = _mirrorSpawned ? 0.34 : 0.0;
+      final mirrorPhaseTwo = _bossEnemy()?.phaseTwo == true;
+      final bossPressure = _mirrorSpawned
+          ? (mirrorPhaseTwo ? 0.18 : 0.34)
+          : 0.0;
       final interval = math.max(
-        _mirrorSpawned ? 0.92 : 0.52,
+        _mirrorSpawned ? (mirrorPhaseTwo ? 0.78 : 0.92) : 0.52,
         1.42 - _threat * 0.075 - _wave * 0.025 + bossPressure,
       );
       _spawnTimer = interval;
@@ -853,7 +865,10 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     }
 
     if (_hazardTimer <= 0) {
-      _hazardTimer = math.max(3.9, 7.4 - _wave * 0.32);
+      final mirrorPhaseTwo = _bossEnemy()?.phaseTwo == true;
+      _hazardTimer = mirrorPhaseTwo
+          ? math.max(3.1, 6.2 - _wave * 0.28)
+          : math.max(3.9, 7.4 - _wave * 0.32);
       _spawnHazard();
     }
   }
@@ -939,27 +954,49 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     };
   }
 
-  void _spawnHazard() {
+  void _spawnHazard({Vector2? center, double? radius, Color? color}) {
     final margin = 72.0;
-    final center = Vector2(
-      _lerp(arena.left + margin, arena.right - margin),
-      _lerp(arena.top + margin, arena.bottom - margin),
-    );
+    final hazardCenter =
+        center ??
+        Vector2(
+          _lerp(arena.left + margin, arena.right - margin),
+          _lerp(arena.top + margin, arena.bottom - margin),
+        );
+    final hazardRadius = radius ?? _random.nextDouble() * 28 + 58;
+    final hazardColor = color ?? const Color(0xFFFF4D6D);
     final hazard = HazardComponent(
-      radius: _random.nextDouble() * 28 + 58,
-      color: const Color(0xFFFF4D6D),
+      radius: hazardRadius,
+      color: hazardColor,
       armTime: 0.95 * _runHazardArmMultiplier,
-    )..position = center;
+    )..position = hazardCenter;
     _hazards.add(hazard);
     add(hazard);
   }
 
+  void _mirrorVolley(EnemyComponent enemy, Vector2 direction) {
+    _enemyShoot(enemy, direction);
+    _enemyShoot(enemy, _rotated(direction, -0.28));
+    _enemyShoot(enemy, _rotated(direction, 0.28));
+  }
+
+  Vector2 _rotated(Vector2 direction, double radians) {
+    final cos = math.cos(radians);
+    final sin = math.sin(radians);
+    return Vector2(
+      direction.x * cos - direction.y * sin,
+      direction.x * sin + direction.y * cos,
+    );
+  }
+
   void _enemyShoot(EnemyComponent enemy, Vector2 direction) {
+    final shotColor = enemy.type == EnemyType.mirror && enemy.phaseTwo
+        ? const Color(0xFFFF4DFF)
+        : enemy.color;
     final shot = ShotComponent(
       fromPlayer: false,
       damage: 1,
       radius: enemy.type == EnemyType.mirror ? 6.2 : 5.2,
-      color: enemy.color,
+      color: shotColor,
       velocity: direction * (enemy.type == EnemyType.mirror ? 355 : 295),
     )..position = enemy.position + direction * (enemy.radius + 10);
     _bullets.add(shot);
@@ -978,6 +1015,11 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
       enemy.type == EnemyType.mirror ? 0.035 : 0.018,
     );
     if (enemy.hp > 0) {
+      if (enemy.type == EnemyType.mirror &&
+          !enemy.phaseTwo &&
+          enemy.hp <= enemy.maxHp * 0.5) {
+        _enterMirrorPhaseTwo(enemy);
+      }
       _burst(enemy.position, enemy.color, 3, 100);
       if (_impactFeedbackCooldown <= 0) {
         _impactFeedbackCooldown = 0.08;
@@ -1021,6 +1063,21 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     if (killedMirror) {
       _completeRun();
     }
+  }
+
+  void _enterMirrorPhaseTwo(EnemyComponent enemy) {
+    enemy.phaseTwo = true;
+    enemy.fireTimer = math.min(enemy.fireTimer, 0.18);
+    _hazardTimer = math.min(_hazardTimer, 1.1);
+    _screenShake = math.max(_screenShake, 0.56);
+    _burst(enemy.position, const Color(0xFFFF4DFF), 36, 340);
+    _spawnHazard(
+      center: enemy.position.clone(),
+      radius: 86,
+      color: const Color(0xFFB879FF),
+    );
+    _bossPhaseFeedback();
+    _publishSnapshot(force: true);
   }
 
   void _damagePlayer(int amount) {
@@ -1257,6 +1314,11 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     SystemSound.play(SystemSoundType.alert);
   }
 
+  void _bossPhaseFeedback() {
+    HapticFeedback.heavyImpact();
+    SystemSound.play(SystemSoundType.alert);
+  }
+
   void _bossBreakFeedback() {
     HapticFeedback.heavyImpact();
     SystemSound.play(SystemSoundType.click);
@@ -1293,6 +1355,7 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
       bossActive: boss != null,
       bossHealth: boss?.hp ?? 0,
       bossMaxHealth: boss?.maxHp ?? 0,
+      bossEnraged: boss?.phaseTwo ?? false,
       rewardChoices: _pendingRewardChoices,
       runUpgrades: List<RunUpgradeChoice>.unmodifiable(_appliedRunUpgrades),
       stats: RunStats.fromMetrics(_metrics),
@@ -1332,6 +1395,9 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     }
     if (_phase == RunPhase.ended) {
       return 'Run failed';
+    }
+    if (boss?.phaseTwo == true) {
+      return 'Break ${neonAlleyStage.bossName}: Phase II';
     }
     if (boss != null || _mirrorSpawned) {
       return 'Break ${neonAlleyStage.bossName}';
@@ -1471,6 +1537,7 @@ class EnemyComponent extends PositionComponent {
   double flash = 0;
   double pulse = 0;
   double orbitPhase = 0;
+  bool phaseTwo = false;
 
   @override
   void update(double dt) {
@@ -1481,18 +1548,26 @@ class EnemyComponent extends PositionComponent {
   @override
   void render(Canvas canvas) {
     final center = Offset(size.x / 2, size.y / 2);
+    final displayColor = type == EnemyType.mirror && phaseTwo
+        ? const Color(0xFFFF4DFF)
+        : color;
     final glow = Paint()
-      ..color = color.withValues(alpha: 0.24)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
+      ..color = displayColor.withValues(alpha: phaseTwo ? 0.36 : 0.24)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, phaseTwo ? 14 : 10);
     final fill = Paint()
-      ..color = flash > 0 ? const Color(0xFFFFFFFF) : color
+      ..color = flash > 0 ? const Color(0xFFFFFFFF) : displayColor
       ..style = PaintingStyle.fill;
     final stroke = Paint()
       ..color = const Color(0xFF05070C)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2;
 
-    canvas.drawCircle(center, radius + math.sin(pulse * 5) * 1.4, glow);
+    final pulseSpeed = phaseTwo ? 8 : 5;
+    canvas.drawCircle(
+      center,
+      radius + math.sin(pulse * pulseSpeed) * 1.8,
+      glow,
+    );
     switch (type) {
       case EnemyType.stalker:
         canvas.drawCircle(center, radius, fill);
@@ -1549,6 +1624,17 @@ class EnemyComponent extends PositionComponent {
           ..color = const Color(0xFF05070C).withValues(alpha: 0.62)
           ..style = PaintingStyle.fill;
         canvas.drawCircle(center, radius * 0.35, inner);
+        if (phaseTwo) {
+          final slash = Paint()
+            ..color = const Color(0xFFFFFFFF).withValues(alpha: 0.74)
+            ..strokeWidth = 2
+            ..strokeCap = StrokeCap.round;
+          canvas.drawLine(
+            Offset(center.dx - radius * 0.42, center.dy + radius * 0.42),
+            Offset(center.dx + radius * 0.42, center.dy - radius * 0.42),
+            slash,
+          );
+        }
         break;
     }
 
