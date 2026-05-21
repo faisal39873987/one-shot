@@ -12,6 +12,8 @@ void main() {
     expect(find.text('ONE SHOT'), findsOneWidget);
     expect(find.text('START RUN'), findsOneWidget);
     expect(find.text('Pulse'), findsOneWidget);
+    expect(find.text('NEON ALLEY'), findsWidgets);
+    expect(find.text('STATIC CORE'), findsOneWidget);
     expect(find.text('VECTOR SURGE'), findsOneWidget);
     expect(find.text('DEADEYE LINE'), findsOneWidget);
     expect(find.text('BLOOD CIRCUIT'), findsOneWidget);

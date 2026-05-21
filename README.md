@@ -5,7 +5,7 @@ A Flutter + Flame arcade prototype built around short, high-pressure runs.
 ## Core Loop
 
 - Pick a pilot.
-- Survive Neon Alley until The Mirror arrives.
+- Choose an arena and survive until The Mirror arrives.
 - Shoot with one clean angle at a time.
 - Defeat the mini boss or die trying.
 - Choose mid-run upgrades at pressure checkpoints.
@@ -28,7 +28,7 @@ A Flutter + Flame arcade prototype built around short, high-pressure runs.
 
 ## Current Slice
 
-- Neon Alley stage timer.
+- Neon Alley and Static Core arenas with different hazard pressure.
 - The Mirror mini boss.
 - Victory state with clear bonus.
 - Aim assist, hold-to-fire touch input, hit pause, and screen shake.
@@ -41,7 +41,6 @@ A Flutter + Flame arcade prototype built around short, high-pressure runs.
 
 ## Next Build Targets
 
-- Add a second arena with different movement pressure.
 - Add audio loops and impact sounds once the feel is locked.
 
 ## Supabase

@@ -27,6 +27,7 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
 
   GameProfile _profile = GameProfile.fresh();
   PilotSpec _pilot = pilotSpecs[PilotId.pulse]!;
+  StageSpec _stage = neonAlleyStage;
   RunPhase _phase = RunPhase.menu;
   RunMetrics _metrics = RunMetrics();
   PlayerComponent? _player;
@@ -85,6 +86,7 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     await super.onLoad();
     _profile = await _progressStore.load();
     _pilot = pilotSpecs[_profile.selectedPilot]!;
+    _stage = stageSpec(_profile.selectedStage);
     _health = _pilot.maxHealth;
     _publishSnapshot(force: true);
   }
@@ -105,6 +107,16 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     _publishSnapshot(force: true);
   }
 
+  void selectStage(StageId stageId) {
+    if (_phase == RunPhase.running) {
+      return;
+    }
+    _stage = stageSpec(stageId);
+    _profile = _profile.copyWith(selectedStage: stageId);
+    _progressStore.save(_profile);
+    _publishSnapshot(force: true);
+  }
+
   void startRun() {
     _clearRun();
     _phase = RunPhase.running;
@@ -120,7 +132,7 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     _abilityCooldown = 0;
     _abilityMaxCooldown = _abilityCooldownDuration;
     _spawnTimer = 0.25;
-    _hazardTimer = 5.5;
+    _hazardTimer = _stage.id == StageId.staticCore ? 4.4 : 5.5;
     _screenShake = 0;
     _hitStopTimer = 0;
     _shotFeedbackCooldown = 0;
@@ -821,7 +833,7 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
       if (!hazard.active || hazard.hasHitPlayer) {
         continue;
       }
-      if (hazard.position.distanceTo(player.position) <= hazard.radius) {
+      if (hazard.hits(player.position, player.radius)) {
         hazard.hasHitPlayer = true;
         _damagePlayer(1);
       }
@@ -832,7 +844,7 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     _spawnTimer -= dt;
     _hazardTimer -= dt;
 
-    if (!_mirrorSpawned && _elapsed >= neonAlleyStage.surviveSeconds) {
+    if (!_mirrorSpawned && _elapsed >= _stage.surviveSeconds) {
       _mirrorSpawned = true;
       _spawnEnemy(forceType: EnemyType.mirror, elite: true);
       _burst(
@@ -868,7 +880,9 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
       final mirrorPhaseTwo = _bossEnemy()?.phaseTwo == true;
       _hazardTimer = mirrorPhaseTwo
           ? math.max(3.1, 6.2 - _wave * 0.28)
-          : math.max(3.9, 7.4 - _wave * 0.32);
+          : (_stage.id == StageId.staticCore
+                ? math.max(3.25, 6.5 - _wave * 0.28)
+                : math.max(3.9, 7.4 - _wave * 0.32));
       _spawnHazard();
     }
   }
@@ -956,6 +970,30 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
 
   void _spawnHazard({Vector2? center, double? radius, Color? color}) {
     final margin = 72.0;
+    final hazardColor = color ?? const Color(0xFFFF4D6D);
+    if (center == null && radius == null && _stage.id == StageId.staticCore) {
+      final vertical = _random.nextBool();
+      final hazardCenter = vertical
+          ? Vector2(
+              _lerp(arena.left + margin, arena.right - margin),
+              arena.center.dy,
+            )
+          : Vector2(
+              arena.center.dx,
+              _lerp(arena.top + margin, arena.bottom - margin),
+            );
+      final hazard = HazardComponent.rail(
+        vertical: vertical,
+        length: vertical ? arena.height - 42 : arena.width - 42,
+        thickness: 30 + _wave.clamp(1, 5) * 2.0,
+        color: hazardColor,
+        armTime: 0.82 * _runHazardArmMultiplier,
+      )..position = hazardCenter;
+      _hazards.add(hazard);
+      add(hazard);
+      return;
+    }
+
     final hazardCenter =
         center ??
         Vector2(
@@ -963,7 +1001,6 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
           _lerp(arena.top + margin, arena.bottom - margin),
         );
     final hazardRadius = radius ?? _random.nextDouble() * 28 + 58;
-    final hazardColor = color ?? const Color(0xFFFF4D6D);
     final hazard = HazardComponent(
       radius: hazardRadius,
       color: hazardColor,
@@ -1108,7 +1145,7 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     if (_phase == RunPhase.victory) {
       return;
     }
-    _score += neonAlleyStage.clearBonus + (_health * 240);
+    _score += _stage.clearBonus + (_health * 240);
     _screenShake = math.max(_screenShake, 0.72);
     _hitStopTimer = math.max(_hitStopTimer, 0.08);
     _victoryFeedback();
@@ -1346,10 +1383,10 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     final boss = _bossEnemy();
     final stageProgress = _mirrorSpawned
         ? 1.0
-        : (_elapsed / neonAlleyStage.surviveSeconds).clamp(0.0, 1.0).toDouble();
+        : (_elapsed / _stage.surviveSeconds).clamp(0.0, 1.0).toDouble();
     snapshot.value = RunSnapshot(
       phase: _phase,
-      stage: neonAlleyStage,
+      stage: _stage,
       objective: _objectiveText(boss),
       stageProgress: stageProgress,
       bossActive: boss != null,
@@ -1391,20 +1428,18 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
       return 'Choose a pilot';
     }
     if (_phase == RunPhase.victory) {
-      return '${neonAlleyStage.name} cleared';
+      return '${_stage.name} cleared';
     }
     if (_phase == RunPhase.ended) {
       return 'Run failed';
     }
     if (boss?.phaseTwo == true) {
-      return 'Break ${neonAlleyStage.bossName}: Phase II';
+      return 'Break ${_stage.bossName}: Phase II';
     }
     if (boss != null || _mirrorSpawned) {
-      return 'Break ${neonAlleyStage.bossName}';
+      return 'Break ${_stage.bossName}';
     }
-    final remaining = math
-        .max(0, neonAlleyStage.surviveSeconds - _elapsed)
-        .ceil();
+    final remaining = math.max(0, _stage.surviveSeconds - _elapsed).ceil();
     return 'Survive ${remaining}s';
   }
 
@@ -1433,8 +1468,10 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
       canvas.drawLine(Offset(arena.left, y), Offset(arena.right, y), gridPaint);
     }
 
+    final stageAccent = Color(_stage.accentColor);
+    final stageSecondary = Color(_stage.secondaryColor);
     final border = Paint()
-      ..color = Color(_pilot.accentColor).withValues(alpha: 0.72)
+      ..color = stageAccent.withValues(alpha: 0.72)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
     canvas.drawRRect(
@@ -1443,7 +1480,7 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
     );
 
     final glow = Paint()
-      ..color = Color(_pilot.secondaryColor).withValues(alpha: 0.16)
+      ..color = stageSecondary.withValues(alpha: 0.16)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 8
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
@@ -1684,9 +1721,29 @@ class HazardComponent extends PositionComponent {
     required this.radius,
     required this.color,
     required this.armTime,
-  }) : super(size: Vector2.all(radius * 2), anchor: Anchor.center);
+  }) : vertical = false,
+       length = radius * 2,
+       thickness = radius * 2,
+       super(size: Vector2.all(radius * 2), anchor: Anchor.center);
+
+  HazardComponent.rail({
+    required this.vertical,
+    required this.length,
+    required this.thickness,
+    required this.color,
+    required this.armTime,
+  }) : radius = thickness / 2,
+       super(
+         size: vertical
+             ? Vector2(thickness, length)
+             : Vector2(length, thickness),
+         anchor: Anchor.center,
+       );
 
   final double radius;
+  final bool vertical;
+  final double length;
+  final double thickness;
   final Color color;
   final double armTime;
   double age = 0;
@@ -1694,6 +1751,22 @@ class HazardComponent extends PositionComponent {
 
   bool get active => age >= armTime && age <= armTime + 0.5;
   bool get done => age > armTime + 0.7;
+
+  bool get isRail => length > radius * 2.5;
+
+  bool hits(Vector2 point, double playerRadius) {
+    if (!isRail) {
+      return position.distanceTo(point) <= radius;
+    }
+    final dx = (point.x - position.x).abs();
+    final dy = (point.y - position.y).abs();
+    if (vertical) {
+      return dx <= thickness / 2 + playerRadius * 0.45 &&
+          dy <= length / 2 + playerRadius;
+    }
+    return dy <= thickness / 2 + playerRadius * 0.45 &&
+        dx <= length / 2 + playerRadius;
+  }
 
   @override
   void render(Canvas canvas) {
@@ -1706,6 +1779,20 @@ class HazardComponent extends PositionComponent {
     final fill = Paint()
       ..color = color.withValues(alpha: active ? 0.12 : 0.04)
       ..style = PaintingStyle.fill;
+
+    if (isRail) {
+      final railWidth = vertical ? thickness * progress : length * progress;
+      final railHeight = vertical ? length * progress : thickness * progress;
+      final rect = Rect.fromCenter(
+        center: center,
+        width: math.max(2, railWidth),
+        height: math.max(2, railHeight),
+      );
+      final radius = Radius.circular(active ? 8 : 4);
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, radius), fill);
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, radius), stroke);
+      return;
+    }
 
     canvas.drawCircle(center, radius * progress, fill);
     canvas.drawCircle(center, radius * progress, stroke);

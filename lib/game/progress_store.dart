@@ -9,6 +9,7 @@ class ProgressStore {
   const ProgressStore();
 
   static const _pilotKey = 'one_shot.selected_pilot';
+  static const _stageKey = 'one_shot.selected_stage';
   static const _bestScoreKey = 'one_shot.best_score';
   static const _runsKey = 'one_shot.total_runs';
   static const _deviceIdKey = 'one_shot.device_id';
@@ -40,6 +41,9 @@ class ProgressStore {
   GameProfile _loadLocal(SharedPreferences prefs) {
     final selectedPilotName = prefs.getString(_pilotKey);
     final selectedPilot = _pilotFromName(selectedPilotName) ?? PilotId.pulse;
+    final selectedStageName = prefs.getString(_stageKey);
+    final selectedStage =
+        _stageFromName(selectedStageName) ?? StageId.neonAlley;
     final traits = <TraitId, int>{};
 
     for (final trait in TraitId.values) {
@@ -48,6 +52,7 @@ class ProgressStore {
 
     return GameProfile(
       selectedPilot: selectedPilot,
+      selectedStage: selectedStage,
       bestScore: prefs.getInt(_bestScoreKey) ?? 0,
       totalRuns: prefs.getInt(_runsKey) ?? 0,
       traits: traits,
@@ -56,6 +61,7 @@ class ProgressStore {
 
   Future<void> _saveLocal(SharedPreferences prefs, GameProfile profile) async {
     await prefs.setString(_pilotKey, profile.selectedPilot.name);
+    await prefs.setString(_stageKey, profile.selectedStage.name);
     await prefs.setInt(_bestScoreKey, profile.bestScore);
     await prefs.setInt(_runsKey, profile.totalRuns);
 
@@ -93,6 +99,30 @@ class ProgressStore {
     }
 
     try {
+      final payload = <String, Object?>{
+        'device_id': deviceId,
+        'selected_pilot': profile.selectedPilot.name,
+        'selected_stage': profile.selectedStage.name,
+        'best_score': profile.bestScore,
+        'total_runs': profile.totalRuns,
+        'traits': _traitsToJson(profile.traits),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
+      await client
+          .from(_profilesTable)
+          .upsert(payload, onConflict: 'device_id');
+    } catch (_) {
+      await _saveRemoteLegacy(deviceId, profile);
+    }
+  }
+
+  Future<void> _saveRemoteLegacy(String deviceId, GameProfile profile) async {
+    final client = SupabaseBackend.client;
+    if (client == null) {
+      return;
+    }
+
+    try {
       await client.from(_profilesTable).upsert(<String, Object?>{
         'device_id': deviceId,
         'selected_pilot': profile.selectedPilot.name,
@@ -123,6 +153,9 @@ class ProgressStore {
       selectedPilot: remoteLooksNewer
           ? remote.selectedPilot
           : local.selectedPilot,
+      selectedStage: remoteLooksNewer
+          ? remote.selectedStage
+          : local.selectedStage,
       bestScore: math.max(local.bestScore, remote.bestScore),
       totalRuns: math.max(local.totalRuns, remote.totalRuns),
       traits: mergedTraits,
@@ -144,6 +177,8 @@ class ProgressStore {
     return GameProfile(
       selectedPilot:
           _pilotFromName(row['selected_pilot'] as String?) ?? PilotId.pulse,
+      selectedStage:
+          _stageFromName(row['selected_stage'] as String?) ?? StageId.neonAlley,
       bestScore: _intFromRemote(row['best_score']),
       totalRuns: _intFromRemote(row['total_runs']),
       traits: traits,
@@ -187,6 +222,18 @@ class ProgressStore {
     for (final pilot in PilotId.values) {
       if (pilot.name == name) {
         return pilot;
+      }
+    }
+    return null;
+  }
+
+  StageId? _stageFromName(String? name) {
+    if (name == null) {
+      return null;
+    }
+    for (final stage in StageId.values) {
+      if (stage.name == name) {
+        return stage;
       }
     }
     return null;

@@ -1,3 +1,4 @@
+import 'package:flame/components.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one_shot/game/models.dart';
@@ -60,6 +61,18 @@ void main() {
       }
     });
 
+    test('stage roster includes distinct pressure patterns', () {
+      expect(stageSpecs.keys, containsAll(StageId.values));
+      expect(
+        staticCoreStage.pressureLabel,
+        isNot(neonAlleyStage.pressureLabel),
+      );
+      expect(
+        staticCoreStage.surviveSeconds,
+        greaterThan(neonAlleyStage.surviveSeconds),
+      );
+    });
+
     test('initial snapshot starts with the active skill ready', () {
       final snapshot = RunSnapshot.initial();
 
@@ -82,6 +95,19 @@ void main() {
       mirror.phaseTwo = true;
 
       expect(mirror.phaseTwo, isTrue);
+    });
+
+    test('rail hazards detect lane pressure', () {
+      final rail = HazardComponent.rail(
+        vertical: true,
+        length: 220,
+        thickness: 30,
+        color: const Color(0xFFFF4D6D),
+        armTime: 0.5,
+      )..position = Vector2(100, 100);
+
+      expect(rail.hits(Vector2(110, 150), 18), isTrue);
+      expect(rail.hits(Vector2(165, 150), 18), isFalse);
     });
   });
 }

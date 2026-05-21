@@ -17,6 +17,7 @@ void main() {
       final profile = await store.load();
 
       expect(profile.selectedPilot, PilotId.pulse);
+      expect(profile.selectedStage, StageId.neonAlley);
       expect(profile.bestScore, 0);
       expect(profile.totalRuns, 0);
       for (final trait in TraitId.values) {
@@ -28,6 +29,7 @@ void main() {
       const store = ProgressStore();
       final saved = GameProfile.fresh().copyWith(
         selectedPilot: PilotId.ghost,
+        selectedStage: StageId.staticCore,
         bestScore: 4200,
         totalRuns: 7,
         traits: <TraitId, int>{
@@ -42,6 +44,7 @@ void main() {
       final loaded = await store.load();
 
       expect(loaded.selectedPilot, PilotId.ghost);
+      expect(loaded.selectedStage, StageId.staticCore);
       expect(loaded.bestScore, 4200);
       expect(loaded.totalRuns, 7);
       expect(loaded.traitLevel(TraitId.reflex), 3);

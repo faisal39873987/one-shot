@@ -5,11 +5,15 @@
 create table if not exists public.one_shot_profiles (
   device_id text primary key,
   selected_pilot text not null default 'pulse',
+  selected_stage text not null default 'neonAlley',
   best_score integer not null default 0,
   total_runs integer not null default 0,
   traits jsonb not null default '{"reflex":0,"precision":0,"aggression":0,"nerve":0}'::jsonb,
   updated_at timestamptz not null default now()
 );
+
+alter table public.one_shot_profiles
+  add column if not exists selected_stage text not null default 'neonAlley';
 
 alter table public.one_shot_profiles enable row level security;
 

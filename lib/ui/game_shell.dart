@@ -652,74 +652,173 @@ class _MenuOverlay extends StatelessWidget {
     final accent = Color(snapshot.pilot.accentColor);
     return SafeArea(
       child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 920),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Text(
-                  'ONE SHOT',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: _responsiveTitleSize(context),
-                    fontWeight: FontWeight.w900,
-                    height: 0.92,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'NERVE RUNNER',
-                  style: TextStyle(
-                    color: accent,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final columns = constraints.maxWidth > 720 ? 4 : 2;
-                    return GridView.count(
-                      crossAxisCount: columns,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      childAspectRatio: columns == 4 ? 1.08 : 1.42,
-                      children: pilotSpecs.values.map((pilot) {
-                        return _PilotCard(
-                          pilot: pilot,
-                          selected: pilot.id == snapshot.pilot.id,
-                          profile: snapshot.profile,
-                          onTap: () => game.selectPilot(pilot.id),
-                        );
-                      }).toList(),
-                    );
-                  },
-                ),
-                const SizedBox(height: 18),
-                FilledButton.icon(
-                  onPressed: game.startRun,
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text('START RUN'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: Colors.black,
-                    minimumSize: const Size(210, 52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 920),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Text(
+                    'ONE SHOT',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: _responsiveTitleSize(context),
+                      fontWeight: FontWeight.w900,
+                      height: 0.92,
                     ),
-                    textStyle: const TextStyle(
-                      fontSize: 16,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'NERVE RUNNER',
+                    style: TextStyle(
+                      color: accent,
+                      fontSize: 15,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 18),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = constraints.maxWidth > 720 ? 4 : 2;
+                      return GridView.count(
+                        crossAxisCount: columns,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                        childAspectRatio: columns == 4 ? 1.08 : 1.42,
+                        children: pilotSpecs.values.map((pilot) {
+                          return _PilotCard(
+                            pilot: pilot,
+                            selected: pilot.id == snapshot.pilot.id,
+                            profile: snapshot.profile,
+                            onTap: () => game.selectPilot(pilot.id),
+                          );
+                        }).toList(),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  _StageSelector(game: game, snapshot: snapshot),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: game.startRun,
+                    icon: const Icon(Icons.play_arrow),
+                    label: const Text('START RUN'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: Colors.black,
+                      minimumSize: const Size(210, 52),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StageSelector extends StatelessWidget {
+  const _StageSelector({required this.game, required this.snapshot});
+
+  final NerveRunnerGame game;
+  final RunSnapshot snapshot;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 10,
+      runSpacing: 10,
+      children: stageSpecs.values.map((stage) {
+        return _StageChip(
+          stage: stage,
+          selected: stage.id == snapshot.stage.id,
+          onTap: () => game.selectStage(stage.id),
+        );
+      }).toList(),
+    );
+  }
+}
+
+class _StageChip extends StatelessWidget {
+  const _StageChip({
+    required this.stage,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final StageSpec stage;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Color(stage.accentColor);
+    final secondary = Color(stage.secondaryColor);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: 220,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: selected ? 0.52 : 0.32),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: selected ? accent : Colors.white.withValues(alpha: 0.14),
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(_stageIcon(stage.id), color: accent, size: 20),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      stage.name.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      stage.pressureLabel.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: secondary,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1465,6 +1564,15 @@ IconData _pilotIcon(PilotId id) {
       return Icons.whatshot;
     case PilotId.ghost:
       return Icons.blur_on;
+  }
+}
+
+IconData _stageIcon(StageId id) {
+  switch (id) {
+    case StageId.neonAlley:
+      return Icons.grid_4x4;
+    case StageId.staticCore:
+      return Icons.electric_bolt;
   }
 }
 

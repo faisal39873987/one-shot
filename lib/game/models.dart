@@ -1,5 +1,7 @@
 enum PilotId { pulse, lock, rage, ghost }
 
+enum StageId { neonAlley, staticCore }
+
 enum RunPhase { menu, running, reward, paused, ended, victory }
 
 enum TraitId { reflex, precision, aggression, nerve }
@@ -18,27 +20,62 @@ enum RunUpgradeId {
 
 class StageSpec {
   const StageSpec({
+    required this.id,
     required this.name,
     required this.zone,
+    required this.description,
+    required this.pressureLabel,
     required this.surviveSeconds,
     required this.bossName,
     required this.clearBonus,
+    required this.accentColor,
+    required this.secondaryColor,
   });
 
+  final StageId id;
   final String name;
   final String zone;
+  final String description;
+  final String pressureLabel;
   final double surviveSeconds;
   final String bossName;
   final int clearBonus;
+  final int accentColor;
+  final int secondaryColor;
 }
 
 const neonAlleyStage = StageSpec(
+  id: StageId.neonAlley,
   name: 'Neon Alley',
   zone: 'Sector 01',
+  description: 'Open arena with circular warning zones.',
+  pressureLabel: 'Burst hazards',
   surviveSeconds: 48,
   bossName: 'The Mirror',
   clearBonus: 1800,
+  accentColor: 0xFF12E6B8,
+  secondaryColor: 0xFF2D7DFF,
 );
+
+const staticCoreStage = StageSpec(
+  id: StageId.staticCore,
+  name: 'Static Core',
+  zone: 'Sector 02',
+  description: 'Rail lanes cut the arena and punish lazy routing.',
+  pressureLabel: 'Rail pressure',
+  surviveSeconds: 54,
+  bossName: 'The Mirror',
+  clearBonus: 2200,
+  accentColor: 0xFFFFD166,
+  secondaryColor: 0xFFFF4DFF,
+);
+
+const stageSpecs = <StageId, StageSpec>{
+  StageId.neonAlley: neonAlleyStage,
+  StageId.staticCore: staticCoreStage,
+};
+
+StageSpec stageSpec(StageId id) => stageSpecs[id]!;
 
 class RunUpgradeChoice {
   const RunUpgradeChoice({
@@ -244,6 +281,7 @@ const pilotSpecs = <PilotId, PilotSpec>{
 class GameProfile {
   const GameProfile({
     required this.selectedPilot,
+    required this.selectedStage,
     required this.bestScore,
     required this.totalRuns,
     required this.traits,
@@ -252,6 +290,7 @@ class GameProfile {
   factory GameProfile.fresh() {
     return const GameProfile(
       selectedPilot: PilotId.pulse,
+      selectedStage: StageId.neonAlley,
       bestScore: 0,
       totalRuns: 0,
       traits: <TraitId, int>{
@@ -264,6 +303,7 @@ class GameProfile {
   }
 
   final PilotId selectedPilot;
+  final StageId selectedStage;
   final int bestScore;
   final int totalRuns;
   final Map<TraitId, int> traits;
@@ -272,12 +312,14 @@ class GameProfile {
 
   GameProfile copyWith({
     PilotId? selectedPilot,
+    StageId? selectedStage,
     int? bestScore,
     int? totalRuns,
     Map<TraitId, int>? traits,
   }) {
     return GameProfile(
       selectedPilot: selectedPilot ?? this.selectedPilot,
+      selectedStage: selectedStage ?? this.selectedStage,
       bestScore: bestScore ?? this.bestScore,
       totalRuns: totalRuns ?? this.totalRuns,
       traits: traits ?? Map<TraitId, int>.from(this.traits),
@@ -528,7 +570,7 @@ class RunSnapshot {
     final profile = GameProfile.fresh();
     return RunSnapshot(
       phase: RunPhase.menu,
-      stage: neonAlleyStage,
+      stage: stageSpec(profile.selectedStage),
       objective: 'Choose a pilot',
       stageProgress: 0,
       bossActive: false,
