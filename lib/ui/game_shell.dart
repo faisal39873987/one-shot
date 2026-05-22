@@ -24,6 +24,7 @@ class _GameShellState extends State<GameShell> {
 
   @override
   void dispose() {
+    _game.disposeAudio();
     _game.snapshot.dispose();
     super.dispose();
   }

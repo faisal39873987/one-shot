@@ -24,6 +24,7 @@ A Flutter + Flame arcade prototype built around short, high-pressure runs.
 - Flame game loop and components.
 - Shared preferences for local progress.
 - Supabase Flutter backend sync for player profile progress.
+- Flame Audio for arena loops and event cues.
 - Procedural neon visuals, no external art dependency for the first playable build.
 
 ## Current Slice
@@ -37,11 +38,13 @@ A Flutter + Flame arcade prototype built around short, high-pressure runs.
 - Balanced early waves, hazard pacing, reward strength, and Mirror health for a cleaner first playable difficulty curve.
 - Signature active skill per pilot, available from touch controls or the `E` key.
 - The Mirror now enters a Phase II pattern under 50% health with faster volleys, sharper movement, and a pressure hazard.
+- Arena audio loops plus shot, dash, impact, reward, boss, victory, and failure cues.
 - End-run stats for kills, accuracy, chain, time, and chosen run build.
 
 ## Next Build Targets
 
-- Add audio loops and impact sounds once the feel is locked.
+- Add audio/haptics settings.
+- Add a Supabase-backed leaderboard screen.
 
 ## Supabase
 

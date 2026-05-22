@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'audio_cues.dart';
 import 'models.dart';
 import 'progress_store.dart';
 
@@ -24,6 +25,7 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
   final _bullets = <ShotComponent>[];
   final _hazards = <HazardComponent>[];
   final _rewardMilestones = <double>[15, 30, 42];
+  final _audio = GameAudioController();
 
   GameProfile _profile = GameProfile.fresh();
   PilotSpec _pilot = pilotSpecs[PilotId.pulse]!;
@@ -84,6 +86,7 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
+    await _audio.load();
     _profile = await _progressStore.load();
     _pilot = pilotSpecs[_profile.selectedPilot]!;
     _stage = stageSpec(_profile.selectedStage);
@@ -93,6 +96,10 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
 
   @override
   Color backgroundColor() => const Color(0xFF05070C);
+
+  void disposeAudio() {
+    _audio.dispose();
+  }
 
   void selectPilot(PilotId pilotId) {
     if (_phase == RunPhase.running) {
@@ -120,6 +127,7 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
   void startRun() {
     _clearRun();
     _phase = RunPhase.running;
+    _audio.startStageLoop(_stage.id);
     _metrics = RunMetrics();
     _score = 0;
     _wave = 1;
@@ -167,6 +175,7 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
       return;
     }
     _phase = RunPhase.menu;
+    _audio.stopLoop();
     _clearRun();
     _health = _pilot.maxHealth;
     _publishSnapshot(force: true);
@@ -175,8 +184,10 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
   void togglePause() {
     if (_phase == RunPhase.running) {
       _phase = RunPhase.paused;
+      _audio.pauseLoop();
     } else if (_phase == RunPhase.paused) {
       _phase = RunPhase.running;
+      _audio.resumeLoop();
     }
     _publishSnapshot(force: true);
   }
@@ -1309,64 +1320,79 @@ class NerveRunnerGame extends FlameGame with KeyboardEvents {
   }
 
   void _lightFeedback() {
+    _audio.play(AudioCue.shot);
     HapticFeedback.selectionClick();
   }
 
   void _dashFeedback() {
+    _audio.play(AudioCue.dash);
     HapticFeedback.mediumImpact();
     SystemSound.play(SystemSoundType.click);
   }
 
   void _selectionFeedback() {
+    _audio.play(AudioCue.reward);
     HapticFeedback.selectionClick();
     SystemSound.play(SystemSoundType.click);
   }
 
   void _activeFeedback() {
+    _audio.play(AudioCue.impact);
     HapticFeedback.mediumImpact();
     SystemSound.play(SystemSoundType.click);
   }
 
   void _rewardFeedback() {
+    _audio.play(AudioCue.reward);
     HapticFeedback.mediumImpact();
     SystemSound.play(SystemSoundType.click);
   }
 
   void _hitFeedback() {
+    _audio.play(AudioCue.hit);
     HapticFeedback.lightImpact();
   }
 
   void _killFeedback() {
+    _audio.play(AudioCue.impact);
     HapticFeedback.mediumImpact();
     SystemSound.play(SystemSoundType.click);
   }
 
   void _damageFeedback() {
+    _audio.play(AudioCue.impact);
     HapticFeedback.heavyImpact();
     SystemSound.play(SystemSoundType.alert);
   }
 
   void _bossFeedback() {
+    _audio.play(AudioCue.boss);
     HapticFeedback.heavyImpact();
     SystemSound.play(SystemSoundType.alert);
   }
 
   void _bossPhaseFeedback() {
+    _audio.play(AudioCue.boss);
     HapticFeedback.heavyImpact();
     SystemSound.play(SystemSoundType.alert);
   }
 
   void _bossBreakFeedback() {
+    _audio.play(AudioCue.impact);
     HapticFeedback.heavyImpact();
     SystemSound.play(SystemSoundType.click);
   }
 
   void _victoryFeedback() {
+    _audio.stopLoop();
+    _audio.play(AudioCue.victory);
     HapticFeedback.heavyImpact();
     SystemSound.play(SystemSoundType.click);
   }
 
   void _failureFeedback() {
+    _audio.stopLoop();
+    _audio.play(AudioCue.failure);
     HapticFeedback.heavyImpact();
     SystemSound.play(SystemSoundType.alert);
   }
